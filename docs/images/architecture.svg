@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="490" viewBox="0 0 1000 490" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="Architecture en couches du banc : run.py, le cœur LangGraph (topologies, prompts, state), puis faults et llm, puis grading et analyze">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L10 5L0 10z" fill="#6b7280"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="998" height="488" rx="16" fill="#fbfbf8" stroke="#d5d2c6" stroke-width="2"/>
+  <rect x="20" y="20" width="960" height="66" rx="12" fill="#1f4e8c"/>
+  <text x="500" y="49" font-size="21" font-weight="700" fill="#fff" text-anchor="middle"><tspan font-family="Consolas, Menlo, monospace">run.py</tspan> — boucle de campagne</text>
+  <text x="500" y="73" font-size="15" fill="#d6e2f5" text-anchor="middle">répétition × topologie × panne × tâche · journal runs.jsonl</text>
+  <g stroke="#6b7280" stroke-width="2" marker-end="url(#a)">
+    <line x1="250" y1="86" x2="250" y2="106"/><line x1="750" y1="86" x2="750" y2="106"/>
+    <line x1="250" y1="270" x2="250" y2="290"/><line x1="750" y1="270" x2="750" y2="290"/>
+  </g>
+  <rect x="20" y="108" width="960" height="162" rx="12" fill="#e7eef8" stroke="#9fb6dc" stroke-width="2"/>
+  <text x="40" y="134" font-size="16" font-weight="700" fill="#1f4e8c">Cœur multi-agents (LangGraph)</text>
+  <g fill="#fff" stroke="#16213a" stroke-width="1.5">
+    <rect x="40" y="150" width="290" height="100" rx="10"/>
+    <rect x="355" y="150" width="290" height="100" rx="10"/>
+    <rect x="670" y="150" width="290" height="100" rx="10"/>
+    <rect x="20" y="292" width="470" height="80" rx="10"/>
+    <rect x="510" y="292" width="470" height="80" rx="10"/>
+    <rect x="20" y="390" width="470" height="80" rx="10"/>
+    <rect x="510" y="390" width="470" height="80" rx="10"/>
+  </g>
+  <g font-family="Consolas, Menlo, monospace" font-size="19" font-weight="700" fill="#16213a" text-anchor="middle">
+    <text x="185" y="192">topologies.py</text>
+    <text x="500" y="192">prompts.py</text>
+    <text x="815" y="192">state.py</text>
+    <text x="255" y="326">faults.py</text>
+    <text x="745" y="326">llm.py</text>
+    <text x="255" y="424">grading.py</text>
+    <text x="745" y="424">analyze.py</text>
+  </g>
+  <g font-size="15" fill="#4a5568" text-anchor="middle">
+    <text x="185" y="220">graphes, visibilité, routage</text>
+    <text x="500" y="220">rôles + coordination</text>
+    <text x="815" y="220">état partagé BenchState</text>
+    <text x="255" y="352">pannes injectées, déterministes</text>
+    <text x="745" y="352">Ollama · API compatible OpenAI · mock</text>
+    <text x="255" y="450">extraction de FINAL + correction</text>
+    <text x="745" y="450">IC à 95 %, tableaux, graphiques</text>
+  </g>
+</svg>

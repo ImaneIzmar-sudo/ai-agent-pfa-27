@@ -1,0 +1,34 @@
+# Installation et campagne complète en une commande :  docker compose up --build
+services:
+  ollama:
+    image: ${OLLAMA_IMAGE:-ollama/ollama:latest}
+    volumes: [ollama:/root/.ollama]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      retries: 30
+    # GPU NVIDIA (optionnel) : décommentez
+    # deploy: {resources: {reservations: {devices: [{driver: nvidia, count: all, capabilities: [gpu]}]}}}
+
+  model-pull:
+    image: ${OLLAMA_IMAGE:-ollama/ollama:latest}
+    depends_on: {ollama: {condition: service_healthy}}
+    environment: [OLLAMA_HOST=http://ollama:11434]
+    entrypoint: ["ollama", "pull", "${MODEL:-qwen2.5:3b}"]
+    restart: "no"
+
+  bench:
+    build: .
+    depends_on: {model-pull: {condition: service_completed_successfully}}
+    environment:
+      - LLM_BACKEND=${LLM_BACKEND:-ollama}
+      - MODEL=${MODEL:-qwen2.5:3b}
+      - OLLAMA_HOST=http://ollama:11434
+      - OPENAI_COMPAT_BASE_URL=${OPENAI_COMPAT_BASE_URL:-}
+      - OPENAI_COMPAT_API_KEY=${OPENAI_COMPAT_API_KEY:-}
+      - GIT_COMMIT=${GIT_COMMIT:-}   # .git est exclu de l image : commit transmis par make docker
+    volumes: ["./results:/app/results"]
+    command: ["./run_campaign.sh"]
+
+volumes:
+  ollama:

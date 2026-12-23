@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="460" viewBox="0 0 1260 460" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="Les trois topologies : séquentiel (chaîne fixe), superviseur (étoile centralisée) et pair à pair (graphe décentralisé)">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#4a5568"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="1258" height="458" rx="16" fill="#fbfbf8" stroke="#d5d2c6" stroke-width="2"/>
+  <g stroke="#4a5568" stroke-width="2.5" fill="none">
+    <line x1="200" y1="124" x2="200" y2="168" marker-end="url(#a)"/>
+    <line x1="200" y1="214" x2="200" y2="258" marker-end="url(#a)"/>
+    <line x1="200" y1="304" x2="200" y2="348" marker-end="url(#a)"/>
+    <line x1="500" y1="126" x2="500" y2="248" marker-start="url(#a)" marker-end="url(#a)"/>
+    <line x1="570" y1="126" x2="630" y2="248" marker-start="url(#a)" marker-end="url(#a)"/>
+    <line x1="625" y1="126" x2="760" y2="248" marker-start="url(#a)" marker-end="url(#a)"/>
+    <line x1="640" y1="102" x2="718" y2="102" marker-end="url(#a)"/>
+    <line x1="1010" y1="102" x2="1110" y2="102" marker-start="url(#a)" marker-end="url(#a)"/>
+    <line x1="950" y1="124" x2="1030" y2="250" marker-start="url(#a)" marker-end="url(#a)"/>
+    <line x1="1170" y1="124" x2="1090" y2="250" marker-start="url(#a)" marker-end="url(#a)"/>
+    <line x1="1060" y1="294" x2="1060" y2="338" stroke-dasharray="6 5" marker-end="url(#a)"/>
+  </g>
+  <g font-size="26" font-weight="700" text-anchor="middle">
+    <text x="200" y="50" fill="#1f63c4">Séquentiel</text>
+    <text x="630" y="50" fill="#c25a14">Superviseur</text>
+    <text x="1060" y="50" fill="#0f8f71">Pair à pair</text>
+  </g>
+  <g stroke-width="2.5">
+    <rect x="130" y="80" width="140" height="44" rx="10" fill="#fff" stroke="#2a7fde"/>
+    <rect x="130" y="170" width="140" height="44" rx="10" fill="#fff" stroke="#2a7fde"/>
+    <rect x="130" y="260" width="140" height="44" rx="10" fill="#fff" stroke="#2a7fde"/>
+    <rect x="160" y="350" width="80" height="40" rx="10" fill="#eceae2" stroke="#8a8f9c"/>
+    <rect x="460" y="80" width="180" height="44" rx="10" fill="#fdeadb" stroke="#f2762e"/>
+    <rect x="720" y="82" width="80" height="40" rx="10" fill="#eceae2" stroke="#8a8f9c"/>
+    <rect x="438" y="250" width="124" height="44" rx="10" fill="#fff" stroke="#f2762e"/>
+    <rect x="568" y="250" width="124" height="44" rx="10" fill="#fff" stroke="#f2762e"/>
+    <rect x="698" y="250" width="124" height="44" rx="10" fill="#fff" stroke="#f2762e"/>
+    <rect x="870" y="80" width="140" height="44" rx="10" fill="#fff" stroke="#13b893"/>
+    <rect x="1110" y="80" width="140" height="44" rx="10" fill="#fff" stroke="#13b893"/>
+    <rect x="990" y="250" width="140" height="44" rx="10" fill="#fff" stroke="#13b893"/>
+    <rect x="1020" y="340" width="80" height="40" rx="10" fill="#eceae2" stroke="#8a8f9c"/>
+  </g>
+  <g font-size="18" font-weight="600" fill="#16213a" text-anchor="middle">
+    <text x="200" y="108">analyste</text>
+    <text x="200" y="198">solveur</text>
+    <text x="200" y="288">vérificateur</text>
+    <text x="550" y="108">superviseur</text>
+    <text x="500" y="278" font-size="17">analyste</text>
+    <text x="630" y="278" font-size="17">solveur</text>
+    <text x="760" y="278" font-size="17">vérificateur</text>
+    <text x="940" y="108">analyste</text>
+    <text x="1180" y="108">solveur</text>
+    <text x="1060" y="278">vérificateur</text>
+  </g>
+  <g font-size="16" font-weight="600" fill="#4a5568" text-anchor="middle">
+    <text x="200" y="376">FIN</text>
+    <text x="760" y="108">FIN</text>
+    <text x="1060" y="366">FIN</text>
+  </g>
+  <g font-family="Consolas, Menlo, monospace" font-size="15" fill="#4a5568">
+    <text x="680" y="92" text-anchor="middle">FIN</text>
+    <text x="1060" y="180" text-anchor="middle" fill="#0f8f71" font-weight="600">DEST: x</text>
+    <text x="1072" y="324">FINAL:</text>
+    <text x="508" y="190" text-anchor="end">SUIVANT: rôle</text>
+  </g>
+  <g font-size="16" fill="#4a5568" text-anchor="middle">
+    <text x="200" y="425">chaîne fixe · 3 appels</text>
+    <text x="630" y="425">le superviseur choisit le suivant · ≤ 8 appels</text>
+    <text x="1060" y="425">chacun choisit son destinataire · 1 à 8 appels</text>
+  </g>
+</svg>

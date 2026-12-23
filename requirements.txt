@@ -1,0 +1,9 @@
+# Plages de versions compatibles. Pour FIGER (N1) après la 1re installation : make lock
+# puis installez avec requirements.lock (versionné) pour toutes les mesures.
+langgraph>=1.0,<2.0
+pandas>=2.2
+numpy>=1.26
+scipy>=1.11
+matplotlib>=3.8
+pyyaml>=6.0
+pytest>=8.0

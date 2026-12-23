@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Visionneuse des exécutions — banc de topologies</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #fff; --ink: #1c2330; --muted: #667085; --line: #e3e6ec;
+    --ok: #1f9d55; --ok-bg: #e7f6ee; --ko: #d64545; --ko-bg: #fdecec;
+    --warn: #b7791f; --warn-bg: #fdf3e1; --accent: #2a6fdb;
+    --t-sequentiel: #2a7fde; --t-superviseur: #f2762e; --t-pair_a_pair: #13b893;
+    --r-analyste: #6c5ce7; --r-solveur: #2a7fde; --r-verificateur: #13a37f; --r-superviseur: #f2762e;
+    --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151b; --panel: #1a1e26; --ink: #e6e8ec; --muted: #9aa3b2; --line: #2b313c;
+      --ok-bg: #143224; --ko-bg: #3a1a1c; --warn-bg: #3a2d14; --ok: #45c77f; --ko: #f07070; --warn: #e0a84a;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  button, select, input { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 5px 10px; }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  select, input[type=search] { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 4px 6px; min-width: 0; }
+
+  header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
+  header h1 { font-size: 15px; margin: 0 8px 0 0; font-weight: 650; }
+  header .src { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40vw; }
+  header .spacer { flex: 1; }
+  header label { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 13px; }
+
+  .app { display: grid; grid-template-columns: 340px 1fr; height: calc(100% - 53px); }
+  aside { border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; background: var(--panel); }
+  .filters { padding: 10px 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; border-bottom: 1px solid var(--line); }
+  .filters input[type=search] { grid-column: 1 / -1; }
+  .count { padding: 6px 12px; color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--line); }
+  .list { overflow-y: auto; flex: 1; }
+  .item { display: grid; grid-template-columns: 10px 1fr auto; gap: 8px; align-items: center; padding: 7px 12px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .item:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+  .item.sel { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot.ok { background: var(--ok); } .dot.ko { background: var(--ko); }
+  .item .k { font-family: var(--mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .k b { font-weight: 600; }
+  .item .meta { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; text-align: right; }
+
+  main { overflow-y: auto; padding: 16px 20px 40px; min-width: 0; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 10px; font-weight: 600; }
+
+  table.matrix { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  table.matrix th, table.matrix td { padding: 6px 8px; text-align: center; border-bottom: 1px solid var(--line); font-size: 13px; }
+  table.matrix th { color: var(--muted); font-weight: 500; }
+  table.matrix th.row { text-align: left; }
+  table.matrix td.cell { cursor: pointer; border-radius: 4px; }
+  table.matrix td.cell:hover { outline: 2px solid var(--accent); outline-offset: -2px; }
+  table.matrix td.cell.active { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .rate { font-weight: 650; } .sub { color: var(--muted); font-size: 11px; display: block; }
+
+  .run-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .run-title code { font-family: var(--mono); font-size: 15px; font-weight: 600; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .badge.ok { background: var(--ok-bg); color: var(--ok); } .badge.ko { background: var(--ko-bg); color: var(--ko); }
+  .badge.warn { background: var(--warn-bg); color: var(--warn); }
+  .badge.topo { color: #fff; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 16px; }
+  .stat .l { color: var(--muted); font-size: 12px; } .stat .v { font-variant-numeric: tabular-nums; font-weight: 550; word-break: break-word; }
+  .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .answers .box { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .answers .box .l { color: var(--muted); font-size: 12px; margin-bottom: 3px; }
+  .answers pre, .prompt pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-family: var(--mono); font-size: 12.5px; }
+  details.prompt summary { cursor: pointer; color: var(--muted); }
+  details.prompt pre { margin-top: 8px; padding: 10px; background: var(--bg); border-radius: 6px; }
+
+  .timeline { position: relative; }
+  .msg { display: grid; grid-template-columns: 34px 1fr; gap: 10px; margin-bottom: 10px; }
+  .msg .step { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 600; background: var(--bg); border: 1px solid var(--line); color: var(--muted); }
+  .bubble { border: 1px solid var(--line); border-left: 4px solid var(--rc, var(--line)); border-radius: 8px; padding: 8px 12px; background: var(--panel); min-width: 0; }
+  .bubble.fault { background: var(--warn-bg); }
+  .bubble .hd { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; margin-bottom: 6px; }
+  .who { font-weight: 650; }
+  .arrow { color: var(--muted); }
+  .bubble .hd .m { margin-left: auto; color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+  .bubble pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-family: var(--mono); font-size: 12.5px; }
+  .kw { font-weight: 700; color: var(--accent); }
+  .kw.final { color: var(--ok); }
+  .empty-content { color: var(--muted); font-style: italic; }
+
+  .drop { display: grid; place-items: center; height: 100%; padding: 30px; text-align: center; color: var(--muted); }
+  .drop .zone { border: 2px dashed var(--line); border-radius: 14px; padding: 40px 50px; max-width: 620px; background: var(--panel); }
+  .drop .zone h2 { color: var(--ink); font-size: 18px; margin: 0 0 8px; }
+  .drop code { font-family: var(--mono); font-size: 12px; background: var(--bg); padding: 1px 5px; border-radius: 4px; }
+  body.dragging .drop .zone, body.dragging main { outline: 3px dashed var(--accent); outline-offset: -8px; }
+  .err { color: var(--ko); font-size: 12px; }
+  kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Visionneuse des exécutions</h1>
+  <button class="primary" id="open">Ouvrir des fichiers…</button>
+  <input type="file" id="fileInput" accept=".jsonl,.json" multiple hidden>
+  <button id="reload" title="Relire les fichiers (utile pendant une campagne en cours)">Recharger</button>
+  <label><input type="checkbox" id="auto"> auto (10 s)</label>
+  <span class="src" id="src"></span>
+  <span class="spacer"></span>
+  <span class="src"><kbd>↑</kbd> <kbd>↓</kbd> ou <kbd>j</kbd> <kbd>k</kbd> pour naviguer</span>
+</header>
+
+<div class="app" id="app">
+  <aside>
+    <div class="filters">
+      <select id="fTopo"><option value="">Toutes topologies</option></select>
+      <select id="fFault"><option value="">Toutes pannes</option></select>
+      <select id="fTask"><option value="">Toutes tâches</option></select>
+      <select id="fRes">
+        <option value="">OK et KO</option><option value="ok">OK seulement</option><option value="ko">KO seulement</option>
+      </select>
+      <input type="search" id="fText" placeholder="Rechercher dans les messages et réponses…">
+    </div>
+    <div class="count" id="count">Aucun fichier chargé</div>
+    <div class="list" id="list"></div>
+  </aside>
+  <main id="main"></main>
+</div>
+
+<script>
+"use strict";
+const TOPO_ORDER = ["sequentiel", "superviseur", "pair_a_pair"];
+const ROLES = ["analyste", "solveur", "verificateur", "superviseur"];
+const state = { runs: [], tasks: {}, manifest: null, sources: [], selected: null, filtered: [], err: "" };
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = (n, d = 0) => (n == null || Number.isNaN(n) ? "—" : Number(n).toLocaleString("fr-FR", { maximumFractionDigits: d, minimumFractionDigits: d }));
+const roleColor = (r) => (ROLES.includes(r) ? `var(--r-${r})` : "var(--muted)");
+const topoColor = (t) => (TOPO_ORDER.includes(t) ? `var(--t-${t})` : "var(--muted)");
+
+/* ---------- Chargement ---------- */
+function parseText(name, text) {
+  const t = text.trim();
+  if (!t) return;
+  if (name.endsWith(".json") && !name.endsWith(".jsonl")) {
+    try { const j = JSON.parse(t); if (j && typeof j === "object") state.manifest = j; } catch (e) { state.err = `${name} : JSON illisible`; }
+    return;
+  }
+  const rows = [];
+  for (const line of t.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    try { rows.push(JSON.parse(line)); } catch (e) { /* ligne en cours d'écriture : ignorée */ }
+  }
+  if (rows.some((r) => "run_key" in r)) {
+    state.runs.push(...rows.filter((r) => "run_key" in r));
+  } else if (rows.some((r) => "id" in r && "prompt" in r)) {
+    for (const r of rows) state.tasks[r.id] = r;
+  } else {
+    state.err = `${name} : format non reconnu (ni runs.jsonl, ni taches.jsonl)`;
+  }
+}
+
+// Une source = { name, read: async () => text }. Les handles (File System Access) se relisent à jour.
+async function loadSources(sources) {
+  state.runs = []; state.tasks = {}; state.manifest = null; state.err = "";
+  for (const s of sources) {
+    try { parseText(s.name, await s.read()); }
+    catch (e) { state.err = `${s.name} : lecture impossible (${e.message})`; }
+  }
+  const byKey = new Map();
+  for (const r of state.runs) byKey.set(r.run_key, r); // en cas de reprise, la dernière ligne gagne
+  state.runs = [...byKey.values()];
+  state.sources = sources;
+  fillFilters();
+  render();
+}
+
+function fromFile(f) { return { name: f.name, read: () => f.text() }; }
+function fromHandle(h) { return { name: h.name, read: async () => (await h.getFile()).text() }; }
+function fromUrl(u) {
+  return { name: u.split("/").pop(), url: u, read: async () => {
+    const res = await fetch(u + (u.includes("?") ? "&" : "?") + "t=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return res.text();
+  } };
+}
+
+$("open").onclick = async () => {
+  if (window.showOpenFilePicker) {
+    try {
+      const hs = await showOpenFilePicker({ multiple: true, types: [{ description: "JSONL / JSON", accept: { "application/json": [".jsonl", ".json"] } }] });
+      loadSources(hs.map(fromHandle));
+    } catch (e) { /* annulé */ }
+  } else $("fileInput").click();
+};
+$("fileInput").onchange = (e) => { if (e.target.files.length) loadSources([...e.target.files].map(fromFile)); };
+$("reload").onclick = () => state.sources.length && loadSources(state.sources);
+let autoTimer = null;
+$("auto").onchange = (e) => {
+  clearInterval(autoTimer);
+  if (e.target.checked) autoTimer = setInterval(() => state.sources.length && loadSources(state.sources), 10000);
+};
+
+document.addEventListener("dragover", (e) => { e.preventDefault(); document.body.classList.add("dragging"); });
+document.addEventListener("dragleave", (e) => { if (!e.relatedTarget) document.body.classList.remove("dragging"); });
+document.addEventListener("drop", async (e) => {
+  e.preventDefault(); document.body.classList.remove("dragging");
+  const items = [...e.dataTransfer.items].filter((i) => i.kind === "file");
+  const srcs = [];
+  for (const it of items) {
+    if (it.getAsFileSystemHandle) {
+      try { const h = await it.getAsFileSystemHandle(); if (h && h.kind === "file") { srcs.push(fromHandle(h)); continue; } } catch (_) {}
+    }
+    const f = it.getAsFile(); if (f) srcs.push(fromFile(f));
+  }
+  if (srcs.length) loadSources(srcs);
+});
+
+/* ---------- Filtres ---------- */
+const uniq = (a) => [...new Set(a)];
+function fillSelect(sel, values, label) {
+  const cur = sel.value;
+  sel.innerHTML = `<option value="">${label}</option>` + values.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join("");
+  if (values.includes(cur)) sel.value = cur;
+}
+function fillFilters() {
+  const topos = uniq(state.runs.map((r) => r.topology)).sort((a, b) => TOPO_ORDER.indexOf(a) - TOPO_ORDER.indexOf(b));
+  fillSelect($("fTopo"), topos, "Toutes topologies");
+  fillSelect($("fFault"), uniq(state.runs.map((r) => r.fault)), "Toutes pannes");
+  fillSelect($("fTask"), uniq(state.runs.map((r) => r.task_id)).sort(), "Toutes tâches");
+}
+for (const id of ["fTopo", "fFault", "fTask", "fRes"]) $(id).onchange = render;
+$("fText").oninput = render;
+
+function applyFilters() {
+  const t = $("fTopo").value, f = $("fFault").value, k = $("fTask").value, res = $("fRes").value;
+  const q = $("fText").value.trim().toLowerCase();
+  return state.runs.filter((r) =>
+    (!t || r.topology === t) && (!f || r.fault === f) && (!k || r.task_id === k) &&
+    (!res || (res === "ok") === !!r.success) &&
+    (!q || (r.answer || "").toLowerCase().includes(q) || (r.messages || []).some((m) => (m.content || "").toLowerCase().includes(q))));
+}
+
+/* ---------- Rendu ---------- */
+function render() {
+  const n = state.runs.length;
+  $("src").textContent = state.sources.length ? state.sources.map((s) => s.name).join(" + ") + (state.manifest?.campaign?.name ? ` — campagne « ${state.manifest.campaign.name} »` : "") : "";
+  state.filtered = applyFilters();
+  const okN = state.filtered.filter((r) => r.success).length;
+  $("count").innerHTML = n
+    ? `${state.filtered.length} / ${n} exécutions · ${okN} OK (${fmt(state.filtered.length ? (100 * okN) / state.filtered.length : 0)} %)` + (state.err ? `<div class="err">${esc(state.err)}</div>` : "")
+    : (state.err ? `<span class="err">${esc(state.err)}</span>` : "Aucun fichier chargé");
+  renderList();
+  if (!n) return renderEmpty();
+  if (!state.selected || !state.filtered.some((r) => r.run_key === state.selected)) state.selected = state.filtered[0]?.run_key ?? null;
+  renderMain();
+}
+
+function renderList() {
+  $("list").innerHTML = state.filtered.map((r) => `
+    <div class="item${r.run_key === state.selected ? " sel" : ""}" data-k="${esc(r.run_key)}">
+      <span class="dot ${r.success ? "ok" : "ko"}"></span>
+      <span class="k"><b style="color:${topoColor(r.topology)}">${esc(r.topology)}</b> · ${esc(r.fault)}<br>${esc(r.task_id)} · r${esc(r.repetition)}</span>
+      <span class="meta">${fmt(r.tokens_total)} tok<br>${fmt(r.latency_s, 1)} s</span>
+    </div>`).join("");
+}
+$("list").onclick = (e) => {
+  const it = e.target.closest(".item"); if (!it) return;
+  select(it.dataset.k);
+};
+function select(k) {
+  state.selected = k;
+  document.querySelectorAll(".item").forEach((el) => el.classList.toggle("sel", el.dataset.k === k));
+  document.querySelector(".item.sel")?.scrollIntoView({ block: "nearest" });
+  renderMain();
+}
+document.addEventListener("keydown", (e) => {
+  if (e.target.matches("input, select, textarea")) return;
+  const i = state.filtered.findIndex((r) => r.run_key === state.selected);
+  if (["ArrowDown", "j"].includes(e.key) && i < state.filtered.length - 1) { e.preventDefault(); select(state.filtered[i + 1].run_key); }
+  if (["ArrowUp", "k"].includes(e.key) && i > 0) { e.preventDefault(); select(state.filtered[i - 1].run_key); }
+});
+
+function renderEmpty() {
+  $("main").innerHTML = `<div class="drop"><div class="zone">
+    <h2>Déposez ici les fichiers d'une campagne</h2>
+    <p><code>results/&lt;dossier&gt;/runs.jsonl</code> — obligatoire<br>
+    <code>tasks/taches.jsonl</code> — facultatif : affiche l'énoncé et la réponse attendue<br>
+    <code>results/&lt;dossier&gt;/manifest.json</code> — facultatif</p>
+    <p>Vous pouvez en déposer plusieurs à la fois, ou utiliser « Ouvrir des fichiers… ».<br>
+    Sous Chrome ou Edge, « Recharger » relit les fichiers : pratique pendant une campagne en cours.</p>
+  </div></div>`;
+}
+
+function matrixHtml() {
+  const topos = uniq(state.runs.map((r) => r.topology)).sort((a, b) => TOPO_ORDER.indexOf(a) - TOPO_ORDER.indexOf(b));
+  const faults = uniq(state.runs.map((r) => r.fault));
+  const t = $("fTopo").value, f = $("fFault").value;
+  const cell = (tp, fl) => {
+    const rs = state.runs.filter((r) => r.topology === tp && r.fault === fl);
+    if (!rs.length) return `<td>—</td>`;
+    const ok = rs.filter((r) => r.success).length, rate = ok / rs.length;
+    const tok = rs.reduce((s, r) => s + (r.tokens_total || 0), 0) / rs.length;
+    const bg = `color-mix(in srgb, var(--ok) ${Math.round(rate * 45)}%, color-mix(in srgb, var(--ko) ${Math.round((1 - rate) * 22)}%, transparent))`;
+    return `<td class="cell${tp === t && fl === f ? " active" : ""}" data-t="${esc(tp)}" data-f="${esc(fl)}" style="background:${bg}">
+      <span class="rate">${fmt(100 * rate)} %</span><span class="sub">${ok}/${rs.length} · ${fmt(tok)} tok</span></td>`;
+  };
+  return `<div class="card"><h2>Réussite par topologie et panne — cliquez une case pour filtrer</h2>
+    <table class="matrix"><tr><th></th>${faults.map((f) => `<th>${esc(f)}</th>`).join("")}</tr>
+    ${topos.map((tp) => `<tr><th class="row" style="color:${topoColor(tp)}">${esc(tp)}</th>${faults.map((fl) => cell(tp, fl)).join("")}</tr>`).join("")}
+    </table></div>`;
+}
+
+function highlight(text) {
+  return esc(text).replace(/^(\s*)(FINAL|DEST|SUIVANT|CONSIGNE|RÉPONSE|REPONSE)\s*:/gim,
+    (m, sp, kw) => `${sp}<span class="kw${kw.toUpperCase() === "FINAL" ? " final" : ""}">${kw}:</span>`);
+}
+
+function renderMain() {
+  const r = state.runs.find((x) => x.run_key === state.selected);
+  let html = matrixHtml();
+  if (!r) { $("main").innerHTML = html + `<div class="card">Aucune exécution ne correspond aux filtres.</div>`; bindMatrix(); return; }
+  const task = state.tasks[r.task_id];
+  let expected = "—";
+  if (task) {
+    if ("expected" in task) expected = typeof task.expected === "object" ? JSON.stringify(task.expected) : String(task.expected) + (task.tolerance_abs != null ? `  (± ${task.tolerance_abs})` : "");
+    else if (task.tests) expected = "Tests :\n" + task.tests.join("\n");
+  }
+  const faults = (r.faults_injected || []).map((f) => `${f.type} → ${f.role} (étape ${f.step})`).join(", ") || "aucune";
+  const srcBadge = r.answer_source === "final" ? "" : ` <span class="badge warn">${esc(r.answer_source)}</span>`;
+
+  html += `<div class="card">
+    <div class="run-title">
+      <span class="badge ${r.success ? "ok" : "ko"}">${r.success ? "OK" : "KO"}</span>
+      <code>${esc(r.run_key)}</code>
+      <span class="badge topo" style="background:${topoColor(r.topology)}">${esc(r.topology)}</span>
+      ${r.budget_exhausted ? `<span class="badge warn">budget épuisé</span>` : ""}
+      ${r.error ? `<span class="badge ko">erreur</span>` : ""}
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="l">Tâche</div><div class="v">${esc(r.task_id)} (${esc(r.task_type)})</div></div>
+      <div class="stat"><div class="l">Panne</div><div class="v">${esc(r.fault)}</div></div>
+      <div class="stat"><div class="l">Pannes injectées</div><div class="v">${esc(faults)}</div></div>
+      <div class="stat"><div class="l">Jetons (entrée / sortie)</div><div class="v">${fmt(r.tokens_total)} (${fmt(r.tokens_in)} / ${fmt(r.tokens_out)})</div></div>
+      <div class="stat"><div class="l">Latence</div><div class="v">${fmt(r.latency_s, 1)} s</div></div>
+      <div class="stat"><div class="l">Appels LLM · messages</div><div class="v">${fmt(r.n_llm_calls)} · ${fmt(r.n_messages)}</div></div>
+      <div class="stat"><div class="l">Score</div><div class="v">${fmt(r.score, 2)}</div></div>
+      <div class="stat"><div class="l">Modèle</div><div class="v">${esc(r.model)} · T=${esc(r.temperature)} · graine ${esc(r.seed)}</div></div>
+    </div>
+    ${r.error ? `<p class="err">${esc(r.error)}</p>` : ""}
+    <div class="answers">
+      <div class="box"><div class="l">Réponse notée${srcBadge} · valeur lue : ${esc(typeof r.grader_details === "object" ? JSON.stringify(r.grader_details) : r.grader_details)}</div><pre>${esc(r.answer || "(vide)")}</pre></div>
+      <div class="box"><div class="l">Réponse attendue</div><pre>${task ? esc(expected) : "<span class='empty-content'>chargez tasks/taches.jsonl pour l'afficher</span>"}</pre></div>
+    </div>
+    ${task ? `<details class="prompt" style="margin-top:12px"><summary>Énoncé de la tâche</summary><pre>${esc(task.prompt)}</pre></details>` : ""}
+  </div>`;
+
+  html += `<div class="card"><h2>Conversation — ${(r.messages || []).length} message${(r.messages || []).length > 1 ? "s" : ""}</h2><div class="timeline">` +
+    (r.messages || []).map((m) => {
+      const faulty = m.fault && m.fault !== "aucune";
+      const body = m.content ? `<pre>${highlight(m.content)}</pre>`
+        : `<div class="empty-content">${m.fault === "indisponible" ? "(aucun contenu : agent indisponible, aucun appel LLM)" : "(message vide)"}</div>`;
+      return `<div class="msg"><div class="step">${esc(m.step)}</div>
+        <div class="bubble${faulty ? " fault" : ""}" style="--rc:${roleColor(m.sender)}">
+          <div class="hd">
+            <span class="who" style="color:${roleColor(m.sender)}">${esc(m.sender)}</span>
+            <span class="arrow">→</span>
+            <span class="who" style="color:${m.receiver ? roleColor(m.receiver) : "var(--muted)"}">${esc(m.receiver ?? "fin")}</span>
+            ${faulty ? `<span class="badge warn">panne : ${esc(m.fault)}</span>` : ""}
+            ${m.error ? `<span class="badge ko">${esc(m.error)}</span>` : ""}
+            <span class="m">${fmt(m.tokens_in)} → ${fmt(m.tokens_out)} tok · ${fmt(m.latency_s, 1)} s</span>
+          </div>${body}
+        </div></div>`;
+    }).join("") + `</div></div>`;
+
+  const main = $("main"), keepScroll = main.dataset.k === r.run_key ? main.scrollTop : 0;
+  main.innerHTML = html; main.dataset.k = r.run_key; main.scrollTop = keepScroll;
+  bindMatrix();
+}
+
+function bindMatrix() {
+  document.querySelectorAll("td.cell").forEach((td) => td.onclick = () => {
+    const same = $("fTopo").value === td.dataset.t && $("fFault").value === td.dataset.f;
+    $("fTopo").value = same ? "" : td.dataset.t;
+    $("fFault").value = same ? "" : td.dataset.f;
+    render();
+  });
+}
+
+/* ---------- Ouverture par URL (avec un serveur local) ----------
+   ?runs=../results/<dossier>/runs.jsonl[&tasks=../tasks/taches.jsonl]
+   Sans ?tasks=, on essaie ../tasks/taches.jsonl, puis le manifest.json voisin. */
+(async function init() {
+  const p = new URLSearchParams(location.search);
+  const runs = p.get("runs");
+  if (!runs) return render();
+  const srcs = [fromUrl(runs)];
+  const tasks = p.get("tasks") || "../tasks/taches.jsonl";
+  const manifest = runs.replace(/runs\.jsonl$/, "manifest.json");
+  for (const u of [tasks, manifest]) { try { const res = await fetch(u, { method: "HEAD" }); if (res.ok) srcs.push(fromUrl(u)); } catch (_) {} }
+  await loadSources(srcs);
+  if (p.get("auto") === "1") { $("auto").checked = true; $("auto").onchange({ target: $("auto") }); }
+})();
+</script>
+</body>
+</html>
